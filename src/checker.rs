@@ -37,7 +37,7 @@ pub fn elaborate_decl(
     if kind == DeclKind::Theorem && ret_level != 0 {
         return Err(format!(
             "a theorem must state a proposition, but `{}` has type `{}`",
-            term::display_term(&ret_core),
+            show(&ctx, &ret_core),
             term::display_term(&Term::Sort(ret_level))
         ));
     }
@@ -59,6 +59,11 @@ pub fn elaborate_decl(
     };
 
     Ok((full_ty, full_body))
+}
+
+/// Infer the type of a closed surface expression in the empty context.
+pub fn infer_expr(env: &Env, expr: &SExpr) -> Result<(Term, Term), String> {
+    infer(env, &Ctx::new(), expr)
 }
 
 fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
@@ -120,7 +125,7 @@ fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
             let Term::Pi(_, domain, codomain) = reduced else {
                 return Err(format!(
                     "cannot apply a term of type `{}`, which is not a function type",
-                    term::display_term(&reduced)
+                    show(ctx, &reduced)
                 ));
             };
             let argument_core = check(env, ctx, argument, &domain)?;
@@ -143,8 +148,8 @@ pub fn check(env: &Env, ctx: &Ctx, expr: &SExpr, expected: &Term) -> Result<Term
     } else {
         Err(format!(
             "type mismatch: expected `{}`, found `{}`",
-            term::display_term(expected),
-            term::display_term(&actual_ty)
+            show(ctx, expected),
+            show(ctx, &actual_ty)
         ))
     }
 }
@@ -165,7 +170,7 @@ fn check_fun(
         let Term::Pi(_, domain, codomain) = reduced else {
             return Err(format!(
                 "lambda has a function type, but the expected type is `{}`",
-                term::display_term(&expected)
+                show(&local, &expected)
             ));
         };
         if let Some(annotation) = &binder.ty {
@@ -174,8 +179,8 @@ fn check_fun(
                 return Err(format!(
                     "binder `{}`: annotated type `{}` does not match expected type `{}`",
                     binder.name,
-                    term::display_term(&annotation_core),
-                    term::display_term(&domain)
+                    show(&local, &annotation_core),
+                    show(&local, &domain)
                 ));
             }
         }
@@ -193,18 +198,20 @@ fn check_fun(
 
 fn infer_type(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, u32), String> {
     let (core, ty) = infer(env, ctx, expr)?;
-    let level = as_sort_level(env, &ty)?;
+    let level = as_sort_level(env, ctx, &ty)?;
     Ok((core, level))
 }
 
-fn as_sort_level(env: &Env, ty: &Term) -> Result<u32, String> {
+fn as_sort_level(env: &Env, ctx: &Ctx, ty: &Term) -> Result<u32, String> {
     match whnf(env, ty) {
         Term::Sort(level) => Ok(level),
-        other => Err(format!(
-            "expected a type, but found `{}`",
-            term::display_term(&other)
-        )),
+        other => Err(format!("expected a type, but found `{}`", show(ctx, &other))),
     }
+}
+
+fn show(ctx: &Ctx, term: &Term) -> String {
+    let names: Vec<String> = ctx.iter().map(|(name, _)| name.clone()).collect();
+    term::display_term_in(term, &names)
 }
 
 fn lookup<'a>(ctx: &'a Ctx, name: &str) -> Option<(usize, &'a Term)> {

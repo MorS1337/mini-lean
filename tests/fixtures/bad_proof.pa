@@ -1,0 +1,1 @@
+theorem bad (A B : Prop) (a : A) : B := a

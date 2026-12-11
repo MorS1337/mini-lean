@@ -8,3 +8,7 @@ license = "MIT"
 [lib]
 name = "mini_lean"
 path = "src/lib.rs"
+
+[[bin]]
+name = "minilean"
+path = "src/main.rs"

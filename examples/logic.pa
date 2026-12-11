@@ -1,0 +1,42 @@
+-- MiniLean standard library: logic through Curry–Howard.
+-- Run: cargo run -- examples/logic.pa
+
+def id (A : Type) (x : A) : A := x
+
+theorem id_prop (A : Prop) (a : A) : A := id A a
+
+def True : Prop := forall C : Prop, C -> C
+def true_intro : True := fun C c => c
+
+def False : Prop := forall C : Prop, C
+def false_elim (A : Prop) (h : False) : A := h A
+
+def Not (A : Prop) : Prop := A -> False
+theorem not_false : Not False := fun h => h
+
+def And (A B : Prop) : Prop := forall C : Prop, (A -> B -> C) -> C
+def and_intro (A B : Prop) (a : A) (b : B) : And A B := fun C f => f a b
+def and_left (A B : Prop) (h : And A B) : A := h A (fun a b => a)
+def and_right (A B : Prop) (h : And A B) : B := h B (fun a b => b)
+theorem and_comm (A B : Prop) (h : And A B) : And B A :=
+  and_intro B A (and_right A B h) (and_left A B h)
+
+def Or (A B : Prop) : Prop := forall C : Prop, (A -> C) -> (B -> C) -> C
+def or_intro_left (A B : Prop) (a : A) : Or A B := fun C f g => f a
+def or_intro_right (A B : Prop) (b : B) : Or A B := fun C f g => g b
+def or_elim (A B C : Prop) (h : Or A B) (f : A -> C) (g : B -> C) : C := h C f g
+theorem or_comm (A B : Prop) (h : Or A B) : Or B A :=
+  or_elim A B (Or B A) h
+    (fun a => or_intro_right B A a)
+    (fun b => or_intro_left B A b)
+
+def Eq (A : Type) (x y : A) : Prop := forall P : A -> Prop, P x -> P y
+theorem eq_refl (A : Type) (x : A) : Eq A x x := fun P p => p
+theorem eq_sym (A : Type) (x y : A) (h : Eq A x y) : Eq A y x :=
+  h (fun z => Eq A z x) (eq_refl A x)
+theorem eq_trans (A : Type) (x y z : A) (hxy : Eq A x y) (hyz : Eq A y z) : Eq A x z :=
+  hyz (fun w => Eq A x w) hxy
+
+#check and_comm
+#check eq_sym
+#reduce id

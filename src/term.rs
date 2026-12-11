@@ -112,8 +112,14 @@ pub fn alpha_eq(left: &Term, right: &Term) -> bool {
 /// Render a term using the binder names stored in the term. Variables that
 /// escape their binder are printed as `#n` de Bruijn indices.
 pub fn display_term(term: &Term) -> String {
+    display_term_in(term, &[])
+}
+
+/// Render a term whose free variables live in a named context. `names` is
+/// ordered outermost first, so `Var(0)` is `names.last()`.
+pub fn display_term_in(term: &Term, names: &[String]) -> String {
     let mut printer = Printer {
-        names: Vec::new(),
+        names: names.to_vec(),
         out: String::new(),
     };
     printer.term(term, 0);

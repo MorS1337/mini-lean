@@ -9,5 +9,6 @@
 
 pub mod checker;
 pub mod env;
+pub mod parser;
 pub mod surface;
 pub mod term;
