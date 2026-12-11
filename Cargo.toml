@@ -1,0 +1,10 @@
+[package]
+name = "mini-lean"
+version = "0.1.0"
+edition = "2021"
+description = "A tiny dependently typed proof assistant kernel in Rust"
+license = "MIT"
+
+[lib]
+name = "mini_lean"
+path = "src/lib.rs"
