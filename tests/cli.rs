@@ -30,6 +30,7 @@ fn rejects_an_ill_typed_proof() {
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert!(!output.status.success());
+    assert!(stderr.starts_with("1:1:"), "stderr was: {stderr}");
     assert!(stderr.contains("type mismatch"), "stderr was: {stderr}");
     assert!(stderr.contains("bad"), "stderr was: {stderr}");
 }

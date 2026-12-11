@@ -150,18 +150,26 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
             }
             digit if digit.is_ascii_digit() => {
                 let start = index;
+                let start_line = line;
+                let start_col = col;
                 while index < chars.len() && chars[index].is_ascii_digit() {
                     index += 1;
                     col += 1;
                 }
                 let text: String = chars[start..index].iter().collect();
-                let value = text
-                    .parse::<u32>()
-                    .map_err(|_| Error::new(line, col, format!("number `{text}` is too large")))?;
-                tokens.push(Token { kind: TokenKind::Number(value), line, col });
+                let value = text.parse::<u32>().map_err(|_| {
+                    Error::new(start_line, start_col, format!("number `{text}` is too large"))
+                })?;
+                tokens.push(Token {
+                    kind: TokenKind::Number(value),
+                    line: start_line,
+                    col: start_col,
+                });
             }
             letter if letter.is_alphabetic() || letter == '_' => {
                 let start = index;
+                let start_line = line;
+                let start_col = col;
                 while index < chars.len() {
                     let candidate = chars[index];
                     if candidate.is_alphanumeric()
@@ -176,7 +184,11 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
                     }
                 }
                 let text: String = chars[start..index].iter().collect();
-                tokens.push(Token { kind: TokenKind::Ident(text), line, col });
+                tokens.push(Token {
+                    kind: TokenKind::Ident(text),
+                    line: start_line,
+                    col: start_col,
+                });
             }
             other => {
                 return Err(Error::new(

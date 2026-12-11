@@ -3,6 +3,8 @@
 A small dependently typed proof assistant in Rust: a Lean-like kernel where
 propositions are types and proofs are terms (Curry–Howard).
 
+Course project reports (in Russian): [`docs/reports/`](docs/reports/).
+
 It is deliberately small enough to read in one sitting:
 
 - calculus of constructions core: `Sort`, `Pi`, `Lam`, `App`, `Const`;
