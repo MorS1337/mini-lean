@@ -1,0 +1,33 @@
+-- Теорема Кантора: не существует сюръекции A -> (A -> Prop).
+-- Это диагональное рассуждение, на котором держится несчётность ℝ.
+-- Запуск: cargo run -- examples/cantor.pa
+
+def False : Prop := forall C : Prop, C
+def false_elim (A : Prop) (h : False) : A := h A
+
+def Not (A : Prop) : Prop := A -> False
+
+def Eq (A : Type) (x y : A) : Prop := forall P : A -> Prop, P x -> P y
+
+def Exists (A : Type) (P : A -> Prop) : Prop :=
+  forall Q : Prop, (forall x : A, P x -> Q) -> Q
+
+def exists_intro (A : Type) (P : A -> Prop) (x : A) (p : P x) : Exists A P :=
+  fun Q f => f x p
+
+def exists_elim (A : Type) (P : A -> Prop) (Q : Prop)
+    (h : Exists A P) (f : forall x : A, P x -> Q) : Q := h Q f
+
+theorem cantor (A : Type) (f : A -> A -> Prop) :
+    Not (forall P : A -> Prop, Exists A (fun x => Eq (A -> Prop) (f x) P)) :=
+  fun h =>
+    exists_elim A
+      (fun x => Eq (A -> Prop) (f x) (fun y => Not (f y y)))
+      False
+      (h (fun y => Not (f y y)))
+      (fun x e =>
+        e (fun Q => Not (Q x))
+          (fun p => e (fun Q => Q x) p p)
+          (fun p => e (fun Q => Q x) p p))
+
+#check cantor

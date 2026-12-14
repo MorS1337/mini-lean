@@ -41,6 +41,13 @@ $ echo 'theorem t (A : Prop) (a : A) : A := a' | cargo run -q
 theorem t : (A : Prop) -> (a : A) -> A
 ```
 
+Ещё пример — теорема Кантора, диагональное рассуждение, на котором держится
+несчётность `ℝ`:
+
+```console
+$ cargo run -- examples/cantor.pa
+```
+
 Тесты:
 
 ```console
