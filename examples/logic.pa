@@ -1,5 +1,5 @@
--- MiniLean standard library: logic through Curry–Howard.
--- Run: cargo run -- examples/logic.pa
+-- Библиотека логики MiniLean: логика через Curry–Howard.
+-- Запуск: cargo run -- examples/logic.pa
 
 def id (A : Type) (x : A) : A := x
 

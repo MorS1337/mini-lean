@@ -31,11 +31,12 @@
 - [`tests/cli.rs`](../../tests/cli.rs) — три сквозных теста через реальный бинарник.
 
 Ошибки проверяющего кода оборачиваются позицией команды и именем декларации:
-``1:1: error: in `bad`: type mismatch: ...``.
+``1:1: ошибка: в `bad`: несовпадение типов: ...``.
 
 ## Что нашёл по ходу
 
-Первый прогон `examples/logic.pa` упал на `6:20: expected ')', found ':'`.
+Первый прогон `examples/logic.pa` упал на разборе `(A : Prop)` как аргумента
+приложения: парсер ожидал `)` и находил `:`.
 Причина: в языке нет обязательных разделителей, а тело `def id ... := x`
 через juxtaposition считало `theorem` с следующей строки очередным аргументом
 приложения, потом съело `(A : Prop)` как атом и споткнулось о `:` внутри
@@ -59,10 +60,10 @@ test result: ok. 3 passed; 0 failed
 |----------|---------|-----------|
 | Основной сценарий: вся библиотека | `cargo run -q -- examples/logic.pa` | exit 0, 22 декларации, `#check and_comm` и `#reduce id` в конце |
 | Граница: пропозиция на месте `Type` | `theorem id_prop (A : Prop) (a : A) : A := id A a` внутри библиотеки | проходит благодаря кумулятивности |
-| Отказ: подмена типа | `cargo run -q -- tests/fixtures/bad_proof.pa` | exit 1, ``1:1: error: in `bad`: type mismatch: expected `B`, found `A` `` |
-| Неизвестное имя | `cargo run -q -- tests/fixtures/unknown_name.pa` | exit 1, ``2:1: error: unknown name `missing` `` |
-| Теорема не о пропозиции | `echo 'theorem t : Type := Prop' \| cargo run -q` | exit 1, ``1:1: error: in `t`: a theorem must state a proposition...`` |
-| Лямбда без аннотации | `echo '#check fun x => x' \| cargo run -q` | exit 1, `cannot infer the type of an unannotated lambda...` |
+| Отказ: подмена типа | `cargo run -q -- tests/fixtures/bad_proof.pa` | exit 1, ``1:1: ошибка: в `bad`: несовпадение типов: ожидался `B`, получен `A` `` |
+| Неизвестное имя | `cargo run -q -- tests/fixtures/unknown_name.pa` | exit 1, ``2:1: ошибка: неизвестное имя `missing` `` |
+| Теорема не о пропозиции | `echo 'theorem t : Type := Prop' \| cargo run -q` | exit 1, ``1:1: ошибка: в `t`: теорема должна утверждать пропозицию...`` |
+| Лямбда без аннотации | `echo '#check fun x => x' \| cargo run -q` | exit 1, `не удаётся вывести тип лямбды без аннотаций...` |
 
 Вывод библиотеки (фрагмент):
 

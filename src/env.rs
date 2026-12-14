@@ -52,7 +52,7 @@ impl Env {
 
     pub fn insert(&mut self, declaration: Decl) -> Result<(), String> {
         if self.index.contains_key(&declaration.name) {
-            return Err(format!("`{}` is already declared", declaration.name));
+            return Err(format!("`{}` уже объявлено", declaration.name));
         }
         self.index
             .insert(declaration.name.clone(), self.declarations.len());

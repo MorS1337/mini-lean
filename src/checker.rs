@@ -36,7 +36,7 @@ pub fn elaborate_decl(
     let (ret_core, ret_level) = infer_type(env, &ctx, ret)?;
     if kind == DeclKind::Theorem && ret_level != 0 {
         return Err(format!(
-            "a theorem must state a proposition, but `{}` has type `{}`",
+            "теорема должна утверждать пропозицию, но `{}` имеет тип `{}`",
             show(&ctx, &ret_core),
             term::display_term(&Term::Sort(ret_level))
         ));
@@ -74,7 +74,7 @@ fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
             } else if let Some(declaration) = env.get(name) {
                 Ok((Term::Const(name.clone()), declaration.ty.clone()))
             } else {
-                Err(format!("unknown name `{name}`"))
+                Err(format!("неизвестное имя `{name}`"))
             }
         }
         SExpr::Sort(level) => Ok((Term::Sort(*level), Term::Sort(level + 1))),
@@ -101,8 +101,8 @@ fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
             for binder in binders {
                 let Some(annotation) = &binder.ty else {
                     return Err(
-                        "cannot infer the type of an unannotated lambda; use it where a \
-                         function type is expected"
+                        "не удаётся вывести тип лямбды без аннотаций; используйте её там, \
+                         где ожидается функциональный тип"
                             .to_string(),
                     );
                 };
@@ -124,7 +124,7 @@ fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
             let reduced = whnf(env, &function_ty);
             let Term::Pi(_, domain, codomain) = reduced else {
                 return Err(format!(
-                    "cannot apply a term of type `{}`, which is not a function type",
+                    "нельзя применить терм типа `{}`: это не функциональный тип",
                     show(ctx, &reduced)
                 ));
             };
@@ -147,7 +147,7 @@ pub fn check(env: &Env, ctx: &Ctx, expr: &SExpr, expected: &Term) -> Result<Term
         Ok(core)
     } else {
         Err(format!(
-            "type mismatch: expected `{}`, found `{}`",
+            "несовпадение типов: ожидался `{}`, получен `{}`",
             show(ctx, expected),
             show(ctx, &actual_ty)
         ))
@@ -169,7 +169,7 @@ fn check_fun(
         let reduced = whnf(env, &expected);
         let Term::Pi(_, domain, codomain) = reduced else {
             return Err(format!(
-                "lambda has a function type, but the expected type is `{}`",
+                "лямбда проверяется против типа `{}`, но это не функциональный тип",
                 show(&local, &expected)
             ));
         };
@@ -177,7 +177,7 @@ fn check_fun(
             let (annotation_core, _level) = infer_type(env, &local, annotation)?;
             if !def_eq(env, &annotation_core, &domain) {
                 return Err(format!(
-                    "binder `{}`: annotated type `{}` does not match expected type `{}`",
+                    "параметр `{}`: аннотация `{}` не совпадает с ожидаемым типом `{}`",
                     binder.name,
                     show(&local, &annotation_core),
                     show(&local, &domain)
@@ -205,7 +205,7 @@ fn infer_type(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, u32), String>
 fn as_sort_level(env: &Env, ctx: &Ctx, ty: &Term) -> Result<u32, String> {
     match whnf(env, ty) {
         Term::Sort(level) => Ok(level),
-        other => Err(format!("expected a type, but found `{}`", show(ctx, &other))),
+        other => Err(format!("ожидался тип, но найден `{}`", show(ctx, &other))),
     }
 }
 

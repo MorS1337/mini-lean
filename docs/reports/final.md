@@ -35,7 +35,7 @@
 - импредикативный `Prop`, кумулятивная иерархия `Type`;
 - Lean-подобный синтаксис: `def`, `theorem`, `axiom`, `forall`, `fun`, `->`,
   `#check`, `#reduce`, комментарии `--`;
-- CLI: файл или stdin, `строка:колонка: error: ...`, код возврата 1;
+- CLI: файл или stdin, `строка:колонка: ошибка: ...`, код возврата 1;
 - библиотека логики через Curry–Howard: 22 декларации, включая `and_comm`,
   `or_comm`, `eq_sym`, `eq_trans`;
 - 14 unit-тестов и 3 сквозных CLI-теста.
@@ -181,7 +181,7 @@ theorem and_comm (A B : Prop) (h : And A B) : And B A :=
 
 - парсер → `Error { line, col, message }`;
 - ядро → `String`; `run_source` добавляет `line:col` команды и имя декларации:
-  ``1:1: error: in `bad`: type mismatch: ...``;
+  ``1:1: ошибка: в `bad`: несовпадение типов: ...``;
 - `main` печатает ошибку в stderr и возвращает 1.
 
 ### Новое требование: `#print name`
@@ -218,8 +218,8 @@ $ cargo run -q -- tests/fixtures/bad_proof.pa; echo $?
 - `cargo run -- examples/logic.pa` — 22 строки деклараций, затем
   `and_comm : ...`, `eq_sym : ...`, `id ==> fun A : Type => fun x : A => x`,
   код 0;
-- `bad_proof.pa` — ``1:1: error: in `bad`: type mismatch: expected `B`,
-  found `A` ``, код 1.
+- `bad_proof.pa` — ``1:1: ошибка: в `bad`: несовпадение типов: ожидался `B`,
+  получен `A` ``, код 1.
 
 Проверка «с нуля»: удалить `target/`, повторить `cargo test`; сборка занимает
 секунды и не требует загрузок.
@@ -248,11 +248,11 @@ Sort(1)`; если убрать правило, тест падает.
 
 | Вход | Команда | Результат |
 |------|---------|-----------|
-| `theorem bad (A B : Prop) (a : A) : B := a` | `cargo run -q -- tests/fixtures/bad_proof.pa` | exit 1, ``type mismatch: expected `B`, found `A` `` |
-| `#check missing` | `cargo run -q -- tests/fixtures/unknown_name.pa` | exit 1, ``2:1: error: unknown name `missing` `` |
-| `theorem t : Type := Prop` | stdin | exit 1, `a theorem must state a proposition` |
-| `#check fun x => x` | stdin | exit 1, `cannot infer the type of an unannotated lambda` |
-| `def f (A : Type) : A` | stdin | exit 1, ``expected `:=` and a body`` (позиция EOF) |
+| `theorem bad (A B : Prop) (a : A) : B := a` | `cargo run -q -- tests/fixtures/bad_proof.pa` | exit 1, ``несовпадение типов: ожидался `B`, получен `A` `` |
+| `#check missing` | `cargo run -q -- tests/fixtures/unknown_name.pa` | exit 1, ``2:1: ошибка: неизвестное имя `missing` `` |
+| `theorem t : Type := Prop` | stdin | exit 1, `теорема должна утверждать пропозицию` |
+| `#check fun x => x` | stdin | exit 1, `не удаётся вывести тип лямбды без аннотаций` |
+| `def f (A : Type) : A` | stdin | exit 1, ``ожидалось `:=` и тело декларации`` (позиция EOF) |
 
 ### Что именно проверено тестами
 

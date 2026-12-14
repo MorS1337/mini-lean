@@ -42,7 +42,7 @@ impl Error {
 
 impl fmt::Display for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}:{}: error: {}", self.line, self.col, self.message)
+        write!(formatter, "{}:{}: ошибка: {}", self.line, self.col, self.message)
     }
 }
 
@@ -135,7 +135,11 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
                         col += 2;
                     }
                     _ => {
-                        return Err(Error::new(line, col, "unexpected `-`; use `->` or `--`"));
+                        return Err(Error::new(
+                            line,
+                            col,
+                            "неожиданный символ `-`; используйте `->` или `--`",
+                        ));
                     }
                 }
             }
@@ -145,7 +149,11 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
                     index += 2;
                     col += 2;
                 } else {
-                    return Err(Error::new(line, col, "unexpected `=`; use `=>` or `:=`"));
+                    return Err(Error::new(
+                        line,
+                        col,
+                        "неожиданный символ `=`; используйте `=>` или `:=`",
+                    ));
                 }
             }
             digit if digit.is_ascii_digit() => {
@@ -158,7 +166,11 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
                 }
                 let text: String = chars[start..index].iter().collect();
                 let value = text.parse::<u32>().map_err(|_| {
-                    Error::new(start_line, start_col, format!("number `{text}` is too large"))
+                    Error::new(
+                        start_line,
+                        start_col,
+                        format!("число `{text}` слишком велико"),
+                    )
                 })?;
                 tokens.push(Token {
                     kind: TokenKind::Number(value),
@@ -194,7 +206,7 @@ fn tokenize(source: &str) -> Result<Vec<Token>, Error> {
                 return Err(Error::new(
                     line,
                     col,
-                    format!("unexpected character `{other}`"),
+                    format!("неожиданный символ `{other}`"),
                 ));
             }
         }
@@ -273,7 +285,7 @@ impl Parser {
             Ok(self.bump())
         } else {
             Err(self.error(format!(
-                "expected {expected}, found {}",
+                "ожидалось {expected}, найдено {}",
                 describe(&self.peek().kind)
             )))
         }
@@ -297,7 +309,7 @@ impl Parser {
                 commands.push(self.parse_query()?);
             } else {
                 return Err(self.error(format!(
-                    "expected `def`, `theorem`, `axiom`, `#check` or `#reduce`, found {}",
+                    "ожидалась команда `def`, `theorem`, `axiom`, `#check` или `#reduce`, найдено {}",
                     describe(&self.peek().kind)
                 )));
             }
@@ -319,15 +331,15 @@ impl Parser {
         while self.check(&TokenKind::LParen) {
             self.bump();
             let names = self.parse_name_list()?;
-            self.expect(&TokenKind::Colon, "`:` after the parameter names")?;
+            self.expect(&TokenKind::Colon, "`:` после имён параметров")?;
             let ty = self.parse_term()?;
-            self.expect(&TokenKind::RParen, "`)` after the parameter type")?;
+            self.expect(&TokenKind::RParen, "`)` после типа параметра")?;
             for parameter in names {
                 params.push((parameter, ty.clone()));
             }
         }
 
-        self.expect(&TokenKind::Colon, "`:` before the declaration type")?;
+        self.expect(&TokenKind::Colon, "`:` перед типом декларации")?;
         let ret = self.parse_term()?;
 
         let body = if self.eat(&TokenKind::ColonEq) {
@@ -341,11 +353,11 @@ impl Parser {
                 return Err(Error::new(
                     keyword.line,
                     keyword.col,
-                    "an axiom has no body; remove `:= ...`",
+                    "у аксиомы не бывает тела; уберите `:= ...`",
                 ));
             }
             (DeclKind::Def | DeclKind::Theorem, None) => {
-                return Err(self.error("expected `:=` and a body"));
+                return Err(self.error("ожидалось `:=` и тело декларации"));
             }
             _ => {}
         }
@@ -370,7 +382,7 @@ impl Parser {
                 return Err(Error::new(
                     keyword.line,
                     keyword.col,
-                    "expected `check` or `reduce` after `#`",
+                    "после `#` ожидалось `check` или `reduce`",
                 ));
             }
         };
@@ -389,7 +401,7 @@ impl Parser {
             other => Err(Error::new(
                 keyword.line,
                 keyword.col,
-                format!("unknown command `#{other}`; use `#check` or `#reduce`"),
+                format!("неизвестная команда `#{other}`; используйте `#check` или `#reduce`"),
             )),
         }
     }
@@ -397,7 +409,7 @@ impl Parser {
     fn parse_name(&mut self) -> Result<String, Error> {
         match self.bump().kind {
             TokenKind::Ident(name) => Ok(name),
-            other => Err(self.error(format!("expected a name, found {}", describe(&other)))),
+            other => Err(self.error(format!("ожидалось имя, найдено {}", describe(&other)))),
         }
     }
 
@@ -408,7 +420,7 @@ impl Parser {
             self.bump();
         }
         if names.is_empty() {
-            return Err(self.error("expected at least one binder name"));
+            return Err(self.error("ожидалось хотя бы одно имя переменной"));
         }
         Ok(names)
     }
@@ -427,9 +439,9 @@ impl Parser {
 
     fn parse_forall(&mut self) -> Result<SExpr, Error> {
         let names = self.parse_name_list()?;
-        self.expect(&TokenKind::Colon, "`:` after the bound names")?;
+        self.expect(&TokenKind::Colon, "`:` после связываемых имён")?;
         let ty = self.parse_arrow()?;
-        self.expect(&TokenKind::Comma, "`,` after the binder type")?;
+        self.expect(&TokenKind::Comma, "`,` после типа переменной")?;
         let mut body = self.parse_term()?;
         for name in names.into_iter().rev() {
             body = SExpr::pi(name, ty.clone(), body);
@@ -443,9 +455,9 @@ impl Parser {
             if self.check(&TokenKind::LParen) {
                 self.bump();
                 let names = self.parse_name_list()?;
-                self.expect(&TokenKind::Colon, "`:` after the lambda binder")?;
+                self.expect(&TokenKind::Colon, "`:` после имени параметра лямбды")?;
                 let ty = self.parse_arrow()?;
-                self.expect(&TokenKind::RParen, "`)` after the lambda binder type")?;
+                self.expect(&TokenKind::RParen, "`)` после типа параметра лямбды")?;
                 for name in names {
                     binders.push(Binder {
                         name,
@@ -468,9 +480,9 @@ impl Parser {
             }
         }
         if binders.is_empty() {
-            return Err(self.error("expected a binder after `fun`"));
+            return Err(self.error("после `fun` ожидалось имя параметра"));
         }
-        self.expect(&TokenKind::FatArrow, "`=>` after the lambda binders")?;
+        self.expect(&TokenKind::FatArrow, "`=>` после параметров лямбды")?;
         let body = self.parse_term()?;
         Ok(SExpr::Fun(binders, Box::new(body)))
     }
@@ -531,7 +543,7 @@ impl Parser {
                 self.bump();
                 Ok(SExpr::Var(name))
             }
-            other => Err(self.error(format!("expected a term, found {}", describe(&other)))),
+            other => Err(self.error(format!("ожидался терм, найдено {}", describe(&other)))),
         }
     }
 }
@@ -548,7 +560,7 @@ fn describe(kind: &TokenKind) -> String {
         TokenKind::FatArrow => "`=>`".to_string(),
         TokenKind::Comma => "`,`".to_string(),
         TokenKind::Hash => "`#`".to_string(),
-        TokenKind::Eof => "end of file".to_string(),
+        TokenKind::Eof => "конец файла".to_string(),
     }
 }
 
@@ -579,7 +591,7 @@ pub fn run_source(source: &str) -> Result<Vec<String>, Error> {
                     &ret,
                     body.as_ref(),
                 )
-                .map_err(|message| Error::new(line, col, format!("in `{name}`: {message}")))?;
+                .map_err(|message| Error::new(line, col, format!("в `{name}`: {message}")))?;
                 env.insert(Decl {
                     name: name.clone(),
                     kind,
@@ -640,7 +652,7 @@ mod tests {
     #[test]
     fn rejects_missing_body() {
         let error = parse("def f (A : Type) : A").unwrap_err();
-        assert!(error.message.contains("expected `:=`"));
+        assert!(error.message.contains("ожидалось `:=`"));
     }
 
     #[test]

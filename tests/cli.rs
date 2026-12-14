@@ -31,7 +31,7 @@ fn rejects_an_ill_typed_proof() {
 
     assert!(!output.status.success());
     assert!(stderr.starts_with("1:1:"), "stderr was: {stderr}");
-    assert!(stderr.contains("type mismatch"), "stderr was: {stderr}");
+    assert!(stderr.contains("несовпадение типов"), "stderr was: {stderr}");
     assert!(stderr.contains("bad"), "stderr was: {stderr}");
 }
 
@@ -44,6 +44,6 @@ fn reports_unknown_names_with_a_position() {
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert!(!output.status.success());
-    assert!(stderr.contains("unknown name `missing`"), "stderr was: {stderr}");
+    assert!(stderr.contains("неизвестное имя `missing`"), "stderr was: {stderr}");
     assert!(stderr.starts_with("2:"), "stderr was: {stderr}");
 }

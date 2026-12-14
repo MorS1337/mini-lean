@@ -9,7 +9,7 @@ fn main() -> ExitCode {
         [] => {
             let mut buffer = String::new();
             if let Err(error) = std::io::stdin().read_to_string(&mut buffer) {
-                eprintln!("minilean: cannot read standard input: {error}");
+                eprintln!("minilean: не удалось прочитать стандартный ввод: {error}");
                 return ExitCode::FAILURE;
             }
             buffer
@@ -17,12 +17,12 @@ fn main() -> ExitCode {
         [path] => match std::fs::read_to_string(path) {
             Ok(source) => source,
             Err(error) => {
-                eprintln!("minilean: cannot read `{path}`: {error}");
+                eprintln!("minilean: не удалось прочитать `{path}`: {error}");
                 return ExitCode::FAILURE;
             }
         },
         _ => {
-            eprintln!("usage: minilean [file]");
+            eprintln!("использование: minilean [файл]");
             return ExitCode::FAILURE;
         }
     };

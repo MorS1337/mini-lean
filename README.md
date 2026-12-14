@@ -1,22 +1,28 @@
 # MiniLean
 
-A small dependently typed proof assistant in Rust: a Lean-like kernel where
-propositions are types and proofs are terms (Curry–Howard).
+Небольшой доказатель теорем на Rust с зависимыми типами: Lean-подобное ядро,
+в котором утверждения — это типы, а доказательства — термы (Curry–Howard).
 
-Course project reports (in Russian): [`docs/reports/`](docs/reports/).
+Отчёты по курсовому проекту: [`docs/reports/`](docs/reports/).
 
-It is deliberately small enough to read in one sitting:
+Код специально маленький (~1500 строк) и читается целиком:
 
-- calculus of constructions core: `Sort`, `Pi`, `Lam`, `App`, `Const`;
-- de Bruijn indices, capture-avoiding substitution, beta/delta reduction;
-- bidirectional type checker (`infer` / `check`) with definitional equality;
-- impredicative `Prop` and a cumulative `Type` hierarchy;
-- Lean-ish surface syntax, `#check` and `#reduce`;
-- logic library encoded with Church encodings (no built-in inductives).
+- ядро calculus of constructions: `Sort`, `Pi`, `Lam`, `App`, `Const`;
+- de Bruijn-индексы, capture-avoiding подстановка, β/δ-редукция;
+- bidirectional type checker (`infer` / `check`) с дефиниционным равенством;
+- импредикативный `Prop` и кумулятивная иерархия `Type`;
+- Lean-подобный синтаксис, `#check` и `#reduce`;
+- библиотека логики через кодирование Чёрча (встроенных индуктивных типов нет).
 
-## Quick start
+## Быстрый старт
 
-Requires a stable Rust toolchain.
+Нужен стабильный Rust. Если `cargo` не в PATH после rustup:
+
+```console
+$ source "$HOME/.cargo/env"
+```
+
+Запуск библиотеки примеров:
 
 ```console
 $ cargo run -- examples/logic.pa
@@ -28,20 +34,20 @@ and_comm : (A : Prop) -> (B : Prop) -> (h : And A B) -> And B A
 id ==> fun A : Type => fun x : A => x
 ```
 
-Read from standard input when no file is given:
+Без файла программа читает stdin:
 
 ```console
 $ echo 'theorem t (A : Prop) (a : A) : A := a' | cargo run -q
 theorem t : (A : Prop) -> (a : A) -> A
 ```
 
-Run the tests:
+Тесты:
 
 ```console
 $ cargo test
 ```
 
-## Language
+## Язык
 
 ```lean
 def id (A : Type) (x : A) : A := x
@@ -55,31 +61,31 @@ theorem and_comm (A B : Prop) (h : And A B) : And B A :=
 #reduce id
 ```
 
-Commands: `def`, `theorem` (the type must be a proposition), `axiom`,
-`#check`, `#reduce`. Comments start with `--`.
+Команды: `def`, `theorem` (тип обязан быть пропозицией), `axiom`, `#check`,
+`#reduce`. Комментарии начинаются с `--`.
 
-## Architecture
+## Устройство
 
-| File | Responsibility | Trusted? |
-|------|----------------|----------|
-| `src/term.rs` | core terms, shifting, substitution, pretty printing | yes |
-| `src/checker.rs` | elaboration, `infer`/`check`, WHNF, normal form, defeq | yes |
-| `src/env.rs` | global declarations and duplicate detection | yes |
-| `src/surface.rs` | surface AST | no |
-| `src/parser.rs` | lexer, parser, command runner | no |
-| `src/main.rs` | file/stdin CLI and exit codes | no |
-| `examples/logic.pa` | standard-library-style logic proofs | no |
+| Файл | Ответственность | Доверенный? |
+|------|-----------------|-------------|
+| `src/term.rs` | термы, сдвиг, подстановка, печать | да |
+| `src/checker.rs` | elaboration, `infer`/`check`, WHNF, нормальная форма, defeq | да |
+| `src/env.rs` | глобальные декларации, запрет дублей | да |
+| `src/surface.rs` | поверхностное AST | нет |
+| `src/parser.rs` | лексер, парсер, запуск файла | нет |
+| `src/main.rs` | CLI: файл/stdin и коды возврата | нет |
+| `examples/logic.pa` | библиотека логических доказательств | нет |
 
-The kernel only trusts `term`, `checker` and `env`; the parser can produce
-garbage and the kernel still rejects it.
+Ядро доверяет только `term`, `checker` и `env`; парсер может произвести
+что угодно, ядро всё равно отвергнет неверный терм.
 
-## Known limitations
+## Известные ограничения
 
-- No inductive types, recursion or termination checking: data types must be
-  Church-encoded, so proofs about `Nat`/`List` are possible but unreadable.
-- No metavariables or tactics. Lambdas without annotations can only be checked
-  against an expected function type, never inferred.
-- `Prop` is impredicative; `Type` levels are cumulative but not polymorphic.
-- Axioms are accepted by design and can make the logic inconsistent
-  (`axiom boom : False` is allowed).
-- Errors point at the declaration/command, not at the exact subterm.
+- Нет индуктивных типов, рекурсии и проверки тотальности: данные приходится
+  кодировать по Чёрчу, поэтому доказательства про `Nat`/`List` нечитаемы.
+- Нет метапеременных и тактик. Лямбда без аннотации проверяется только против
+  известного функционального типа и не выводится сама.
+- `Prop` импредикативен; уровни `Type` кумулятивны, но не полиморфны.
+- `axiom` принимается намеренно и может сделать логику противоречивой
+  (`axiom boom : False` — разрешено).
+- Ошибки указывают на декларацию/команду, а не на конкретный подтерм.
