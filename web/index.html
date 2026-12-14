@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MiniLean — тренажёр</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">λ</span>mini<span class="accent">lean</span><span class="brand-sub">тренажёр</span></div>
+        <nav class="tabs" aria-label="Разделы">
+          <button type="button" class="tab active" data-tab="theory">Теория</button>
+          <button type="button" class="tab" data-tab="practice">Тренажёр</button>
+          <button type="button" class="tab" data-tab="sandbox">Песочница</button>
+        </nav>
+        <div class="status"><span class="dot"></span> локальный сервер</div>
+      </header>
+      <div class="body">
+        <aside id="sidebar" class="sidebar" aria-label="Навигация"></aside>
+        <main id="main" class="main"></main>
+      </div>
+    </div>
+    <script src="theory.js"></script>
+    <script src="exercises.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

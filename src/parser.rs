@@ -569,8 +569,14 @@ fn describe(kind: &TokenKind) -> String {
 /// The environment is threaded through commands, so a later declaration can
 /// refer to every earlier one. Stops at the first error.
 pub fn run_source(source: &str) -> Result<Vec<String>, Error> {
-    let commands = parse(source)?;
     let mut env = Env::new();
+    run_into(&mut env, source)
+}
+
+/// Check `source` into an existing environment. This is used by the browser
+/// trainer: the prelude is checked once per request and user code shares it.
+pub fn run_into(env: &mut Env, source: &str) -> Result<Vec<String>, Error> {
+    let commands = parse(source)?;
     let mut output = Vec::new();
 
     for command in commands {
@@ -653,6 +659,14 @@ mod tests {
     fn rejects_missing_body() {
         let error = parse("def f (A : Type) : A").unwrap_err();
         assert!(error.message.contains("ожидалось `:=`"));
+    }
+
+    #[test]
+    fn run_into_shares_declarations() {
+        let mut env = Env::new();
+        run_into(&mut env, "def A : Prop := forall C : Prop, C").unwrap();
+        let output = run_into(&mut env, "theorem t : A -> A := fun a => a").unwrap();
+        assert!(output[0].contains("theorem t"));
     }
 
     #[test]
