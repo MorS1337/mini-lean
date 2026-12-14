@@ -1,0 +1,138 @@
+-- Дискретная математика в MiniLean: логика, множества, отношения, функции.
+-- Запуск: cargo run -- examples/discrete.pa
+
+def False : Prop := forall C : Prop, C
+def false_elim (A : Prop) (h : False) : A := h A
+
+def Not (A : Prop) : Prop := A -> False
+
+def And (A B : Prop) : Prop := forall C : Prop, (A -> B -> C) -> C
+def and_intro (A B : Prop) (a : A) (b : B) : And A B := fun C f => f a b
+def and_left (A B : Prop) (h : And A B) : A := h A (fun a b => a)
+def and_right (A B : Prop) (h : And A B) : B := h B (fun a b => b)
+
+def Or (A B : Prop) : Prop := forall C : Prop, (A -> C) -> (B -> C) -> C
+def or_intro_left (A B : Prop) (a : A) : Or A B := fun C f g => f a
+def or_intro_right (A B : Prop) (b : B) : Or A B := fun C f g => g b
+
+def Eq (A : Type) (x y : A) : Prop := forall P : A -> Prop, P x -> P y
+
+def Exists (A : Type) (P : A -> Prop) : Prop :=
+  forall Q : Prop, (forall x : A, P x -> Q) -> Q
+
+def exists_intro (A : Type) (P : A -> Prop) (x : A) (p : P x) : Exists A P :=
+  fun Q f => f x p
+
+def exists_elim (A : Type) (P : A -> Prop) (Q : Prop)
+    (h : Exists A P) (f : forall x : A, P x -> Q) : Q := h Q f
+
+-- Множества как предикаты на типе A.
+
+def Subset (A : Type) (X Y : A -> Prop) : Prop := forall x : A, X x -> Y x
+
+def Union (A : Type) (X Y : A -> Prop) : A -> Prop := fun x => Or (X x) (Y x)
+
+def Inter (A : Type) (X Y : A -> Prop) : A -> Prop := fun x => And (X x) (Y x)
+
+def Empty (A : Type) : A -> Prop := fun x => False
+
+def Compl (A : Type) (X : A -> Prop) : A -> Prop := fun x => Not (X x)
+
+theorem subset_refl (A : Type) (X : A -> Prop) : Subset A X X :=
+  fun x h => h
+
+theorem subset_trans (A : Type) (X Y Z : A -> Prop)
+    (hxy : Subset A X Y) (hyz : Subset A Y Z) : Subset A X Z :=
+  fun x hx => hyz x (hxy x hx)
+
+theorem empty_subset (A : Type) (X : A -> Prop) : Subset A (Empty A) X :=
+  fun x h => false_elim (X x) h
+
+theorem subset_union_left (A : Type) (X Y : A -> Prop) : Subset A X (Union A X Y) :=
+  fun x hx => or_intro_left (X x) (Y x) hx
+
+theorem union_subset (A : Type) (X Y Z : A -> Prop)
+    (hx : Subset A X Z) (hy : Subset A Y Z) : Subset A (Union A X Y) Z :=
+  fun x h => h (Z x) (fun a => hx x a) (fun b => hy x b)
+
+theorem union_comm_left (A : Type) (X Y : A -> Prop) :
+    Subset A (Union A X Y) (Union A Y X) :=
+  fun x h => h (Union A Y X x)
+    (fun hx => or_intro_right (Y x) (X x) hx)
+    (fun hy => or_intro_left (Y x) (X x) hy)
+
+theorem union_comm_right (A : Type) (X Y : A -> Prop) :
+    Subset A (Union A Y X) (Union A X Y) :=
+  fun x h => h (Union A X Y x)
+    (fun hy => or_intro_right (X x) (Y x) hy)
+    (fun hx => or_intro_left (X x) (Y x) hx)
+
+theorem de_morgan_union (A : Type) (X Y : A -> Prop) :
+    Subset A (Compl A (Union A X Y)) (Inter A (Compl A X) (Compl A Y)) :=
+  fun x h => and_intro (Not (X x)) (Not (Y x))
+    (fun hx => h (or_intro_left (X x) (Y x) hx))
+    (fun hy => h (or_intro_right (X x) (Y x) hy))
+
+theorem de_morgan_union_rev (A : Type) (X Y : A -> Prop) :
+    Subset A (Inter A (Compl A X) (Compl A Y)) (Compl A (Union A X Y)) :=
+  fun x h => fun u => u False
+    (fun hx => and_left (Not (X x)) (Not (Y x)) h hx)
+    (fun hy => and_right (Not (X x)) (Not (Y x)) h hy)
+
+-- Отношения.
+
+def Reflexive (A : Type) (R : A -> A -> Prop) : Prop := forall x : A, R x x
+
+def Symmetric (A : Type) (R : A -> A -> Prop) : Prop :=
+  forall x y : A, R x y -> R y x
+
+def Transitive (A : Type) (R : A -> A -> Prop) : Prop :=
+  forall x y z : A, R x y -> R y z -> R x z
+
+def Equivalence (A : Type) (R : A -> A -> Prop) : Prop :=
+  And (Reflexive A R) (And (Symmetric A R) (Transitive A R))
+
+def eq_refl (A : Type) (x : A) : Eq A x x := fun P p => p
+
+def eq_sym (A : Type) (x y : A) (h : Eq A x y) : Eq A y x :=
+  h (fun z => Eq A z x) (eq_refl A x)
+
+def eq_trans (A : Type) (x y z : A) (hxy : Eq A x y) (hyz : Eq A y z) : Eq A x z :=
+  hyz (fun w => Eq A x w) hxy
+
+theorem eq_equivalence (A : Type) : Equivalence A (fun x y => Eq A x y) :=
+  and_intro (Reflexive A (fun x y => Eq A x y))
+    (And (Symmetric A (fun x y => Eq A x y)) (Transitive A (fun x y => Eq A x y)))
+    (fun x => eq_refl A x)
+    (and_intro (Symmetric A (fun x y => Eq A x y))
+      (Transitive A (fun x y => Eq A x y))
+      (fun x y h => eq_sym A x y h)
+      (fun x y z hxy hyz => eq_trans A x y z hxy hyz))
+
+-- Функции.
+
+def Injective (A B : Type) (f : A -> B) : Prop :=
+  forall x y : A, Eq B (f x) (f y) -> Eq A x y
+
+theorem id_injective (A : Type) : Injective A A (fun x => x) :=
+  fun x y h => h
+
+theorem compose_injective (A B C : Type) (f : A -> B) (g : B -> C)
+    (hf : Injective A B f) (hg : Injective B C g) :
+    Injective A C (fun x => g (f x)) :=
+  fun x y h => hf x y (hg (f x) (f y) h)
+
+-- Кванторы.
+
+theorem forall_not_not_exists (A : Type) (P : A -> Prop)
+    (h : forall x : A, Not (P x)) : Not (Exists A P) :=
+  fun e => exists_elim A P False e (fun x p => h x p)
+
+theorem not_exists_forall (A : Type) (P : A -> Prop)
+    (h : Not (Exists A P)) : forall x : A, Not (P x) :=
+  fun x p => h (exists_intro A P x p)
+
+#check de_morgan_union
+#check eq_equivalence
+#check compose_injective
+#check not_exists_forall
