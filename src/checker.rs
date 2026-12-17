@@ -77,7 +77,12 @@ fn infer(env: &Env, ctx: &Ctx, expr: &SExpr) -> Result<(Term, Term), String> {
                 Err(format!("неизвестное имя `{name}`"))
             }
         }
-        SExpr::Sort(level) => Ok((Term::Sort(*level), Term::Sort(level + 1))),
+        SExpr::Sort(level) => {
+            let next = (*level)
+                .checked_add(1)
+                .ok_or_else(|| "уровень вселенной слишком велик".to_string())?;
+            Ok((Term::Sort(*level), Term::Sort(next)))
+        }
         SExpr::Pi(name, domain, codomain) => {
             let (domain_core, domain_level) = infer_type(env, ctx, domain)?;
             let mut local = ctx.clone();
@@ -314,6 +319,13 @@ mod tests {
 
         let (_core, ty) = infer(&env, &Ctx::new(), &sort(1)).unwrap();
         assert_eq!(ty, Term::Sort(2));
+    }
+
+    #[test]
+    fn rejects_overflowing_sort_level() {
+        let env = Env::new();
+        let error = infer(&env, &Ctx::new(), &SExpr::Sort(u32::MAX)).unwrap_err();
+        assert!(error.contains("уровень вселенной"), "error was: {error}");
     }
 
     #[test]

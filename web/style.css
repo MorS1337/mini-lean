@@ -226,10 +226,62 @@ button {
   margin-top: 28px;
 }
 
+.prose h3 {
+  font-family: var(--mono);
+  font-size: 15px;
+  margin-top: 22px;
+  color: var(--accent);
+}
+
 .prose p,
 .prose li,
 .task {
   line-height: 1.68;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.35em;
+}
+
+.prose li {
+  margin: 4px 0;
+}
+
+.prose details {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.prose summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.prose details[open] summary {
+  margin-bottom: 8px;
+}
+
+.prose details p {
+  margin: 0;
+}
+
+.prose .note {
+  margin: 18px 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--blue);
+  background: var(--panel);
+  border-radius: 0 8px 8px 0;
+}
+
+.prose .note p:last-child {
+  margin-bottom: 0;
 }
 
 .prose a {
@@ -267,6 +319,10 @@ button {
   width: 100%;
   margin: 18px 0;
   font-size: 14px;
+}
+
+.prose table code {
+  overflow-wrap: anywhere;
 }
 
 .prose th,
@@ -314,6 +370,33 @@ button {
 
 .task p {
   margin: 0 0 10px;
+}
+
+.goal {
+  margin: 14px 0 22px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  border-radius: 0 8px 8px 0;
+  max-width: 900px;
+  overflow-x: auto;
+}
+
+.goal-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.goal code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .editor {

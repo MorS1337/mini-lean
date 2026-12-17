@@ -407,9 +407,14 @@ impl Parser {
     }
 
     fn parse_name(&mut self) -> Result<String, Error> {
-        match self.bump().kind {
+        let token = self.bump();
+        match token.kind {
             TokenKind::Ident(name) => Ok(name),
-            other => Err(self.error(format!("ожидалось имя, найдено {}", describe(&other)))),
+            other => Err(Error::new(
+                token.line,
+                token.col,
+                format!("ожидалось имя, найдено {}", describe(&other)),
+            )),
         }
     }
 
@@ -532,9 +537,17 @@ impl Parser {
             }
             TokenKind::Ident(name) if name == "Type" => {
                 self.bump();
-                if let TokenKind::Number(level) = self.peek().kind.clone() {
+                let token = self.peek().clone();
+                if let TokenKind::Number(level) = token.kind {
                     self.bump();
-                    Ok(SExpr::Sort(level + 1))
+                    let shifted = level.checked_add(1).ok_or_else(|| {
+                        Error::new(
+                            token.line,
+                            token.col,
+                            format!("уровень `Type {level}` слишком велик"),
+                        )
+                    })?;
+                    Ok(SExpr::Sort(shifted))
                 } else {
                     Ok(SExpr::Sort(1))
                 }
@@ -667,6 +680,30 @@ mod tests {
         run_into(&mut env, "def A : Prop := forall C : Prop, C").unwrap();
         let output = run_into(&mut env, "theorem t : A -> A := fun a => a").unwrap();
         assert!(output[0].contains("theorem t"));
+    }
+
+    #[test]
+    fn reports_offending_token_for_bad_name() {
+        let error = parse("def (A : Prop) : Prop := A").unwrap_err();
+        assert_eq!((error.line, error.col), (1, 5));
+        assert!(
+            error.message.contains("найдено `(`"),
+            "message was: {}",
+            error.message
+        );
+    }
+
+    #[test]
+    fn rejects_overflowing_type_levels() {
+        let error = parse("axiom A : Type 4294967295").unwrap_err();
+        assert!(error.message.contains("слишком велик"), "{}", error.message);
+
+        let error = run_source("#check Type 4294967294").unwrap_err();
+        assert!(
+            error.message.contains("уровень вселенной"),
+            "{}",
+            error.message
+        );
     }
 
     #[test]

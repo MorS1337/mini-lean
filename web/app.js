@@ -10,10 +10,15 @@
 
   const storeKey = (name) => `minilean:${name}`;
 
+  const storedOr = (name, fallback) => {
+    const saved = localStorage.getItem(storeKey(name));
+    return saved === null || saved === "" ? fallback : saved;
+  };
+
   const state = {
-    tab: localStorage.getItem(storeKey("tab")) || "theory",
-    lesson: THEORY.length ? THEORY[0].id : "",
-    exercise: EXERCISES.length ? EXERCISES[0].id : "",
+    tab: storedOr("tab", "theory"),
+    lesson: storedOr("lesson", THEORY.length ? THEORY[0].id : ""),
+    exercise: storedOr("exercise", EXERCISES.length ? EXERCISES[0].id : ""),
   };
 
   function escapeHtml(text) {
@@ -25,16 +30,44 @@
 
   function passedIds() {
     try {
-      return new Set(JSON.parse(localStorage.getItem(storeKey("passed")) || "[]"));
+      const saved = new Set(JSON.parse(localStorage.getItem(storeKey("passed")) || "[]"));
+      const known = new Set(EXERCISES.map((exercise) => exercise.id));
+      return new Set([...saved].filter((id) => known.has(id)));
     } catch {
       return new Set();
     }
   }
 
+  function savePassed(passed) {
+    localStorage.setItem(storeKey("passed"), JSON.stringify([...passed]));
+  }
+
   function markPassed(id) {
     const passed = passedIds();
     passed.add(id);
-    localStorage.setItem(storeKey("passed"), JSON.stringify([...passed]));
+    savePassed(passed);
+  }
+
+  function unmarkPassed(id) {
+    const passed = passedIds();
+    passed.delete(id);
+    savePassed(passed);
+  }
+
+  function updateProgressUi() {
+    if (state.tab !== "practice") return;
+    const passed = passedIds();
+    const label = sidebar.querySelector(".side-label");
+    if (label) {
+      label.textContent = `Упражнения · ${passed.size} / ${EXERCISES.length}`;
+    }
+    sidebar.querySelectorAll("[data-exercise]").forEach((button) => {
+      const status = button.querySelector(".side-status");
+      if (!status) return;
+      const done = passed.has(button.dataset.exercise);
+      status.textContent = done ? "✓" : "";
+      status.classList.toggle("done", done);
+    });
   }
 
   function syncTabs() {
@@ -78,6 +111,7 @@
       return;
     }
     state.lesson = lesson.id;
+    localStorage.setItem(storeKey("lesson"), state.lesson);
     theorySidebar(lesson.id);
 
     const index = THEORY.indexOf(lesson);
@@ -150,15 +184,15 @@
         output.textContent = data.lines.length
           ? data.lines.join("\n")
           : "Ошибок нет.";
-        return true;
+        return { ok: true, lines: data.lines };
       }
       output.className = "output error";
       output.textContent = data.error;
-      return false;
+      return { ok: false };
     } catch (error) {
       output.className = "output error";
       output.textContent = `Сервер недоступен: ${error.message}\nЗапусти: cargo run --bin trainer`;
-      return false;
+      return { ok: false };
     } finally {
       button.disabled = false;
       button.textContent = label;
@@ -192,6 +226,7 @@
       return;
     }
     state.exercise = exercise.id;
+    localStorage.setItem(storeKey("exercise"), state.exercise);
     practiceSidebar(exercise.id);
 
     const saved = localStorage.getItem(storeKey(`code:${exercise.id}`));
@@ -202,6 +237,10 @@
         <div class="eyebrow">${exercise.level}</div>
         <h1>${exercise.title}</h1>
         <div class="task">${exercise.task}</div>
+        <div class="goal">
+          <div class="goal-label">Цель — имя и сигнатуру менять нельзя</div>
+          <code>${escapeHtml(exercise.goal || "")}</code>
+        </div>
 
         <div class="editor">
           <div class="editor-bar"><span>exercise.pa</span><span>Ctrl/Cmd + Enter — проверить</span></div>
@@ -217,7 +256,7 @@
         </div>
 
         <div id="hint-box" class="hint hidden"></div>
-        <pre id="output" class="output">Прелюдия уже загружена: True, False, And, Or, Not, Eq, Exists, множества, Injective.</pre>
+        <pre id="output" class="output">Прелюдия уже загружена. Допиши тело теоремы после := и нажми «Проверить»: ядро проверит именно цель из блока выше.</pre>
       </section>
     `;
 
@@ -233,21 +272,26 @@
     editorKeys(editor, () => checkButton.click());
 
     async function check() {
-      const ok = await checkSource(editor.value, checkButton, output);
-      if (!ok) return;
+      const result = await checkSource(editor.value, checkButton, output);
+      if (!result.ok) return;
+      if (!result.lines.includes(exercise.goal)) {
+        output.className = "output error";
+        output.textContent =
+          "Код корректен, но в нём нет теоремы с нужной целью.\n\n" +
+          `Нужна цель:\n${exercise.goal}\n\n` +
+          "Не меняй имя и сигнатуру теоремы — допиши только тело после :=.";
+        return;
+      }
+      output.className = "output ok";
+      output.textContent = `${result.lines.join("\n")}\n\n✓ Цель доказана.`;
+      if (exercise.explanation) {
+        hintBox.textContent = exercise.explanation;
+        hintBox.classList.remove("hidden");
+      }
       markPassed(exercise.id);
       badge.textContent = "зачёт";
       badge.classList.add("done");
-      const status = sidebar.querySelector(`[data-exercise="${exercise.id}"] .side-status`);
-      if (status) {
-        status.textContent = "✓";
-        status.classList.add("done");
-      }
-      const label = sidebar.querySelector(".side-label");
-      if (label) {
-        const passed = passedIds();
-        label.textContent = `Упражнения · ${passed.size} / ${EXERCISES.length}`;
-      }
+      updateProgressUi();
     }
 
     checkButton.addEventListener("click", check);
@@ -262,16 +306,20 @@
       localStorage.setItem(storeKey(`code:${exercise.id}`), exercise.solution);
       output.className = "output pending";
       output.textContent = "Решение загружено. Нажми «Проверить».";
+      hintBox.classList.add("hidden");
       editor.focus();
     });
 
     document.getElementById("reset").addEventListener("click", () => {
       editor.value = exercise.starter;
       localStorage.removeItem(storeKey(`code:${exercise.id}`));
+      unmarkPassed(exercise.id);
       output.className = "output";
-      output.textContent = "Вернул стартовый код.";
+      output.textContent = "Вернул стартовый код. Отметка о зачёте сброшена.";
       badge.textContent = "";
       badge.classList.remove("done");
+      hintBox.classList.add("hidden");
+      updateProgressUi();
       editor.focus();
     });
 
@@ -283,19 +331,25 @@
 
   function renderSandbox() {
     const defaultCode = `-- Песочница: прелюдия уже загружена.
+def id (A : Type) (x : A) : A := x
+
 theorem test (A : Prop) (a : A) : A := a
 
 #check test
+#check and_intro
+#reduce id
 `;
     const saved = localStorage.getItem(storeKey("code:sandbox"));
     const code = saved === null ? defaultCode : saved;
 
     sidebar.innerHTML = `
       <div class="side-label">Песочница</div>
-      <div class="side-note">
-        Свободный файл поверх прелюдии. Имена True, False, And, Or, Not, Eq,
-        Exists, Subset, Union, Inter, Compl, Injective уже доступны.
-      </div>
+        <div class="side-note">
+          Свободный файл поверх прелюдии. Доступны все имена из раздела
+          «Шпаргалка» в теории: True, False, And, Or, Not, Eq, Exists,
+          множества, отношения и Injective. В примере по умолчанию — только
+          имена из прелюдии.
+        </div>
     `;
 
     main.innerHTML = `
@@ -304,7 +358,8 @@ theorem test (A : Prop) (a : A) : A := a
         <h1>Песочница</h1>
         <p class="task">Пиши любые <code>def</code>, <code>theorem</code>,
         <code>#check</code> и <code>#reduce</code>. Ошибки приходят с позицией
-        относительно твоего файла.</p>
+        относительно твоего файла. Полезно проверять здесь отдельные термы и
+        леммы из теории.</p>
 
         <div class="editor">
           <div class="editor-bar"><span>sandbox.pa</span><span>Ctrl/Cmd + Enter — проверить</span></div>
