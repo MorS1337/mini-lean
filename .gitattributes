@@ -1,2 +1,0 @@
-# web/theory.js stores the trainer's theory text as HTML strings, not logic code.
-web/theory.js linguist-documentation

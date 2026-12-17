@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const THEORY = window.THEORY || [];
+  let THEORY = [];
+  let theoryLoadError = "";
   const EXERCISES = window.EXERCISES || [];
 
   const tabs = [...document.querySelectorAll("[data-tab]")];
@@ -17,7 +18,7 @@
 
   const state = {
     tab: storedOr("tab", "theory"),
-    lesson: storedOr("lesson", THEORY.length ? THEORY[0].id : ""),
+    lesson: storedOr("lesson", ""),
     exercise: storedOr("exercise", EXERCISES.length ? EXERCISES[0].id : ""),
   };
 
@@ -105,9 +106,15 @@
   }
 
   function renderTheory() {
+    if (!THEORY.length) {
+      main.innerHTML = theoryLoadError
+        ? `<p>Теория не загрузилась: проверь theory.json (${escapeHtml(theoryLoadError)}).</p>`
+        : `<p>Загрузка теории…</p>`;
+      return;
+    }
     const lesson = THEORY.find((item) => item.id === state.lesson) || THEORY[0];
     if (!lesson) {
-      main.innerHTML = `<p>Теория не загрузилась: проверь theory.js.</p>`;
+      main.innerHTML = `<p>Теория не загрузилась: проверь theory.json.</p>`;
       return;
     }
     state.lesson = lesson.id;
@@ -412,5 +419,22 @@ theorem test (A : Prop) (a : A) : A := a
     });
   });
 
-  render();
+  fetch("theory.json")
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    })
+    .then((theory) => {
+      THEORY = Array.isArray(theory) ? theory : [];
+      theoryLoadError = "";
+    })
+    .catch((error) => {
+      console.error("не удалось загрузить theory.json:", error);
+      theoryLoadError = error.message || String(error);
+    })
+    .finally(() => {
+      render();
+    });
 })();
